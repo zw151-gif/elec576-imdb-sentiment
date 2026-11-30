@@ -28,3 +28,14 @@ Training durations cover gradient-update loops, excluding downloads, preprocessi
 - BERT, Devlin et al., NAACL 2019: https://aclanthology.org/N19-1423/
 - BERT-base weights: https://huggingface.co/google-bert/bert-base-uncased
 - Compact checkpoint: https://huggingface.co/prajjwal1/bert-tiny
+
+## Build the presentation materials
+
+After the three runs complete, run the paired analysis command above, then run:
+
+    python compare.py
+    python handouts.py deliverables
+    cd paper
+    tectonic report.tex
+
+The report is typeset with IEEEtran in conference mode. The build needs the DejaVu Sans/Serif font family for the standalone poster and notes. The poster PDF and high-resolution PNG have identical content.

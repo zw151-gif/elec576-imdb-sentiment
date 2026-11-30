@@ -1,0 +1,106 @@
+\documentclass[conference]{IEEEtran}
+\usepackage{graphicx}
+\usepackage{url}
+\newcommand{\plotfig}[3]{\begin{figure}[t]\centering\includegraphics[width=\columnwidth]{figures/#1.pdf}\caption{#2}\label{#3}\end{figure}}
+\title{Sentiment Analysis of Movie Reviews: Comparing BiLSTM and BERT under a Fixed Input Budget}
+\author{\IEEEauthorblockN{Zelin Liang, Ruohan Dong, Yiming Sun, and Zeyuan Wang}\IEEEauthorblockA{Rice University, Houston, Texas, USA}}
+\begin{document}
+\maketitle
+\begin{abstract}
+A reviewer can praise the cast, dislike the story, and reserve the verdict for the last sentence. Which part of such a review should a classifier read when it has only 96 input positions? We evaluate a GloVe-initialized bidirectional LSTM, BERT-base and a compact BERT-Tiny control using the same IMDb reviews. All three train on openings. Validation selects the checkpoint and passage position before the official test evaluation. On 25,000 held-out reviews, the BiLSTM achieves 83.95\% accuracy, BERT-Tiny 80.80\%, and BERT-base <<base.accuracy|pct>>\%. The paired BERT-base minus BiLSTM difference is <<pair.delta|pct>> percentage points (95\% bootstrap interval <<pair.ci[0]|pct>> to <<pair.ci[1]|pct>>). The two primary models miss <<pair.both_wrong|num>> of the same reviews. Examples of praise directed at a different film show how models can misread a review even when the entire text fits in the window.
+\end{abstract}
+
+\section{Introduction}
+Movie reviews pose a target-selection problem. A viewer may dislike a movie yet praise a supporting actor or recommend another title in the same series. A classifier must identify which judgment applies to the target. A length limit introduces a second difficulty: the final verdict can be hundreds of tokens from the opening opinion. These problems require different remedies. A longer window can recover missing evidence. Correctly attributing praise requires a model to interpret the evidence it already has.
+
+IMDb sentiment classification is an established benchmark \cite{maas}. Static word vectors and recurrent encoders provide a relatively small baseline \cite{glove,lstm}. BERT pretrains a contextual encoder and adapts it to a downstream objective \cite{bert}. Published scores can reflect different text windows, data splits and stopping rules. A reader choosing a model under a compute limit needs to know both what the extra fitting cost buys and which reviews the alternative would classify differently.
+
+We ask three questions. First, what happens to held-out accuracy and fitting time when a fully tuned BERT-base replaces a GloVe BiLSTM under a common 96-position limit? Second, how does a much smaller two-layer BERT perform under that limit? Third, do the classifiers agree on which reviews are difficult? To answer the third question we preserve the association between every prediction and its review ID. A net accuracy change can conceal substantially more disagreements than the difference in totals suggests. The proposal set a 90\% accuracy target, which serves as a reference point for the observed results.
+
+\section{Data and evaluation design}
+The Stanford Large Movie Review Dataset supplies 25,000 labeled training and 25,000 labeled test reviews \cite{maas}. Each split contains equal numbers of positive and negative examples. Ratings of at least seven out of ten are positive and ratings of at most four are negative. Moderate ratings are excluded. The experiment therefore concerns polarized binary labels. Its results do not say how a model would handle neutral ratings or whether a particular threshold transfers to a review stream with a different class balance.
+
+Within each training class we sort filenames, apply a seeded shuffle and reserve the first 1,250 reviews for validation. This leaves 22,500 examples for fitting and 2,500 for model selection (Fig.~\ref{f:data}). All three architectures receive identical splits. The official test labels enter only final scoring and subsequent error analysis. The unlabeled portion of IMDb is unused.
+\plotfig{split}{The original and experimental partitions of the labeled corpus. Class balance is preserved in the fitting, validation and test sets.}{f:data}
+
+We unescape HTML entities, replace tags with spaces and lowercase the text. Punctuation and negation are retained. Filenames serve as stable identifiers when joining predictions. The ratings encoded in those filenames are excluded from model inputs. Vocabulary estimation for the BiLSTM uses the fitting partition alone. BERT uses the vocabulary distributed with its pretrained checkpoint.
+
+All models train on review openings. After each epoch we score the same checkpoint twice on validation, once on the opening and once on the ending. For a short review these views coincide when the entire sequence fits. For a long review they may share no words. The checkpoint and view with the highest validation accuracy are retained. Ties favor the first candidate encountered, namely the earlier epoch and then the opening. The selected view is applied once to the official test set. This approach compares two inference views of one trained classifier. Learning separate encoders for different windows is a distinct experiment.
+
+\section{Models and implementation}
+\plotfig{architectures}{The three classifiers receive the same review IDs and input width. A position corresponds to the unit produced by each model's tokenizer.}{f:model}
+\subsection{GloVe BiLSTM}
+The recurrent pipeline separates words, contractions, numbers and punctuation. The 30,000 most frequent training tokens receive vocabulary entries; padding and unknown tokens have separate IDs. For matching entries we initialize a 100-dimensional embedding from the GloVe Wikipedia/Gigaword vectors \cite{glove}. Unmatched words start with small random vectors and the padding row begins at zero. The entire table is trainable.
+
+Two bidirectional LSTM layers \cite{lstm} use 48 hidden units per direction. At each position the second layer produces a 96-dimensional state. The input is right-padded, the recurrence processes all 96 positions, and the output mean includes only non-padding positions. Running the reverse recurrence over padding can still influence the subsequent states. Dropout of 0.2 is applied between layers and before a linear binary classification head. The model contains 3,114,058 parameters.
+
+\subsection{Two sizes of BERT}
+BERT-base-uncased uses 12 encoder layers, hidden size 768 and 12 attention heads \cite{bert}. BERT-Tiny uses two layers, hidden size 128 and two attention heads \cite{tiny}. Both start from pretrained English-language checkpoints. Each receives a newly initialized two-class head, and all layers update during fine-tuning. BERT-Tiny provides a lower-cost comparison within the same model family. Its pretraining history and capacity differ from those of BERT-base, so the difference between their scores cannot be attributed solely to depth.
+
+Both Transformers use uncased WordPiece tokens, reserve two positions for [CLS] and [SEP], mask padding in attention, and classify the pooled [CLS] representation. For the ending view, [CLS] precedes the last 94 content pieces and [SEP] follows them. The BiLSTM has room for up to 96 word or punctuation tokens. On the test set, 91.01\% of reviews exceed the recurrent limit and 92.59\% exceed the BERT content limit. The median lengths are 200 recurrent tokens and 217 WordPieces. A common tensor width thus controls the number of positions more closely than the number of visible words.
+
+\subsection{Training and measurement}
+We use AdamW, cross-entropy, a gradient-norm limit of 1 and seed 576. The BiLSTM and BERT-Tiny train for three epochs in shuffled batches of approximately 64, with learning rates of 0.002 and 0.00015. BERT-base trains for two epochs in batches of approximately 24 with a learning rate of 0.00002. The same seed controls input order, though differing batch sizes change the number of updates. The comparison measures practical configurations, with both architecture and optimization settings allowed to differ.
+
+Recorded fitting time includes forward and backward passes and optimizer updates. It excludes downloads, tokenization, validation, checkpoint writing and test inference. All models run on a CPU host. The two compact models each use three PyTorch threads and BERT-base uses eight. Wall time also depends on host load. These measurements do not establish production inference latency or predict training time on a GPU.
+
+The positive decision threshold is 0.5. Accuracy counts correct decisions, and macro-F1 averages the F1 scores for positive and negative reviews. For uncertainty in the BERT-base minus BiLSTM accuracy gap we resample 25,000 paired correctness outcomes 10,000 times and take percentile limits. Drawing the four joint outcome counts from a multinomial distribution gives the same bootstrap law for this statistic as resampling whole review IDs. The interval describes uncertainty over reviews conditional on the trained models. A single training seed provides no estimate of optimizer variability.
+\section{Results}
+\subsection{Validation and stopping}
+The BiLSTM reaches its best validation accuracy, 86.12\%, using endings after epoch 1. By epoch 3, training loss falls from 0.478 to 0.140, while ending-window validation accuracy falls to 83.60\%. BERT-Tiny peaks at 83.52\% using endings after epoch 2 and falls to 81.56\% on that view at epoch 3. For each compact model, using the final checkpoint by default would discard a better validation candidate. The winning endings exceed the openings by only 0.60 and 0.40 percentage points at their respective selected epochs. The small margins favor checking view selection on other splits before generalizing to other review collections.
+
+BERT-base selects epoch <<base.best_epoch>> with the <<base.best_window>> window, reaching <<base.peak|pct>>\% validation accuracy. Figure~\ref{f:val} shows all attempted checkpoints and views. All weights were fitted on openings; any advantage for endings at a checkpoint comes from changing the inference input.
+\plotfig{val_all}{Validation accuracy on openings (dashes) and endings (solid lines). Selection uses all checkpoints before scoring the test set.}{f:val}
+
+\begin{table}[t]\centering\caption{Official test scores and training-loop time. Time includes all attempted epochs.}\label{t:score}
+\begin{tabular}{lrrr}\hline
+Measure &BiLSTM&BERT-Tiny&BERT-base\\\hline
+Accuracy (\%) &83.95&80.80&<<base.accuracy|pct>>\\
+Macro-F1 &0.8395&0.8075&<<base.macro_f1|f4>>\\
+Correct of 25,000 &20,988&20,199&<<base.correct|num>>\\
+False positives&1,890&1,798&<<base.confusion[0][1]|num>>\\
+False negatives&2,122&3,003&<<base.confusion[1][0]|num>>\\
+Fit time (min)&1.40&2.12&<<(base.seconds/60)|f2>>\\
+Parameters (M)&3.11&4.39&<<(base.parameters/1000000)|f2>>\\\hline
+\end{tabular}\end{table}
+
+\subsection{Test performance and cost}
+The BiLSTM correctly classifies 20,988 test reviews, compared with 20,199 for BERT-Tiny (Table~\ref{t:score}). The smaller Transformer misses 3,003 positive reviews, compared with 2,122 for the BiLSTM. It makes 92 fewer errors on negative reviews. Its aggregate deficit is largely explained by missed positive reviews. A threshold adjustment might change that tradeoff, but such a threshold should be selected on validation before scoring test data.
+
+BERT-base achieves <<base.accuracy|pct>>\% accuracy, <% if base.accuracy > 0.90 %>above<% else %>below<% endif %> the proposal's 90\% target, with positive recall of <<base.positive_recall|pct>>\% and negative recall of <<base.negative_recall|pct>>\%. Moving from the recurrent model to BERT-base changes the number of correct decisions by <<(base.correct-lstm.correct)|num>> across 25,000 reviews. Fitting BERT-base takes <<(base.seconds/60)|f2>> minutes, compared with 1.40 minutes for the recurrent model. The value of that tradeoff depends partly on how often training must be repeated. A model trained once and applied for months has a different cost profile from one refitted daily.
+
+\subsection{Agreement and review length}
+The primary models agree on <<pair.both_correct|num>> correct decisions and <<pair.both_wrong|num>> errors (Fig.~\ref{f:pair}). The BiLSTM alone succeeds on <<pair.left_only|num>> reviews, while BERT-base alone succeeds on <<pair.right_only|num>>. The paired difference is <<pair.delta|pct>> points, with a percentile interval of <<pair.ci[0]|pct>> to <<pair.ci[1]|pct>> points. A higher aggregate score leaves cases in which the alternative classifier retrieves the correct label. Those disagreements are informative when choosing which passages to inspect.
+\plotfig{paired_all}{Joint correctness on identical test reviews. The middle bars count cases on which switching architectures changes the predicted label.}{f:pair}
+
+Figure~\ref{f:length} groups reviews by whitespace-separated word count before tokenization. The shortest group (under 100 words) contains 3,181 reviews, the middle group (100--299) contains 16,480, and the longest group (at least 300) contains 5,339. BiLSTM accuracy changes from 88.68\% in the shortest group to 79.45\% in the longest. BERT-base reaches <<groups['Under 100 words']['base']|pct>>\% and <<groups['300+ words']['base']|pct>>\% in those groups. A fixed window covers a smaller proportion of longer reviews, but the groups may also differ in narrative structure, subject or number of opinions. This comparison cannot isolate truncation as the cause of the pattern.
+\plotfig{length_all}{Test accuracy by original review length. All three models use the same examples in each word-count group.}{f:length}
+
+\section{Error analysis}
+We examined selected short reviews to distinguish interpretation errors from cases where decisive text might have been truncated. The four examples below fit both tokenizers in full. Their labels follow the IMDb ratings, and the scores are positive-class probabilities. The examples illustrate different readings of a passage. Estimating how often these situations occur would require systematic annotation.
+
+In \texttt{pos/7357\_10}, the writer recommends the film, regrets its lack of a theatrical release and disparages competing horror movies. The compact models lean negative: 0.137 for the BiLSTM and 0.112 for BERT-Tiny. BERT-base assigns <<case['pos/7357_10.txt']['base']|f4>>. The author's strongest negative evaluations concern distribution or competing titles. A classifier must associate each judgment with its target to decide whether this writer liked the reviewed film.
+
+In \texttt{neg/1961\_1}, the author recommends a film to fans of bad movies and rates its quality below that of its predecessor. The compact models both favor positive, with scores of 0.646 and 0.621. BERT-base assigns <<case['neg/1961_1.txt']['base']|f4>>. Recommendation language and a low quality judgment coexist here. The example admits an ironic reading, but it supplies no estimate of the prevalence of sarcasm.
+
+Review \texttt{neg/8069\_4} names two enjoyable characters before giving a negative overall verdict. The BiLSTM predicts negative (0.424), while BERT-Tiny favors positive (0.638). BERT-base scores it <<case['neg/8069_4.txt']['base']|f4>>. In \texttt{neg/10678\_2}, the reviewer recommends a different vampire film and lists qualities missing from the film under review. The compact-model ordering reverses: BERT-Tiny is correct (0.172) and the BiLSTM narrowly favors positive (0.525). BERT-base scores it <<case['neg/10678_2.txt']['base']|f4>>. These observations identify plausible difficulties in the text. They supply no direct evidence that any one word caused a decision.
+
+A full-review search flags 21,782 reviews containing a common negation expression and 18,902 containing a contrast word such as \emph{but}, \emph{however}, or \emph{although}. The BiLSTM achieves 83.50\% and 82.74\% accuracy on these subsets. BERT-base achieves <<groups['Negation cue']['base']|pct>>\% and <<groups['Contrast cue']['base']|pct>>\%. The subsets overlap, and a cue can sit outside the input window. A direct test of negation scope or irony would require annotations locating the decisive passage and its opinion target independently of model predictions.
+
+\section{Discussion and conclusion}
+BERT-base and the GloVe BiLSTM differ by <<pair.delta|pct>> percentage points in accuracy on the same held-out population. BERT-Tiny scores below the recurrent baseline; membership in the BERT family alone does not determine performance. Passage position and stopping epoch also affect model selection. These conclusions apply to the measured tokenizers, pretrained weights, optimization choices and window length.
+
+A follow-up could split the same 96 positions between the opening and the ending, select the allocation on validation, and compare it with the current single-window scheme. This would test whether the two ends provide complementary evidence at the same tensor width. A longer-context experiment could then quantify the value of recovering the middle. Multiple training seeds would estimate run-to-run variability. Finally, blinded annotation of a random sample of disagreements would show whether attributing praise to the wrong movie happens often enough to warrant a targeted intervention.
+
+\section*{Code availability}
+\input{availability}
+\section*{Group member roles}
+\input{roles}
+\begin{thebibliography}{5}
+\bibitem{maas} A. L. Maas et al., “Learning word vectors for sentiment analysis,” in \emph{Proc. ACL}, 2011, pp. 142--150.
+\bibitem{glove} J. Pennington, R. Socher, and C. D. Manning, “GloVe: Global vectors for word representation,” in \emph{Proc. EMNLP}, 2014, pp. 1532--1543.
+\bibitem{lstm} S. Hochreiter and J. Schmidhuber, “Long short-term memory,” \emph{Neural Computation}, vol. 9, no. 8, pp. 1735--1780, 1997.
+\bibitem{bert} J. Devlin et al., “BERT: Pre-training of deep bidirectional transformers for language understanding,” in \emph{Proc. NAACL-HLT}, 2019, pp. 4171--4186.
+\bibitem{tiny} I. Turc et al., “Well-read students learn better: On the importance of pre-training compact models,” arXiv:1908.08962, 2019. Weights: \url{https://huggingface.co/prajjwal1/bert-tiny}.
+\end{thebibliography}
+\end{document}

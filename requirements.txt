@@ -5,3 +5,6 @@ scikit-learn
 scipy
 pandas
 matplotlib
+Jinja2
+reportlab
+PyMuPDF
