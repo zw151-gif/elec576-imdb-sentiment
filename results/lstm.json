@@ -1,0 +1,50 @@
+{
+  "model": "lstm",
+  "train_n": 22500,
+  "valid_n": 2500,
+  "test_n": 25000,
+  "width": 96,
+  "seed": 576,
+  "threads": 3,
+  "device": "cpu",
+  "batch": 64,
+  "learning_rate": 0.002,
+  "history": [
+    {
+      "epoch": 1,
+      "loss": 0.47757619675066737,
+      "train_seconds": 27.605887549000045,
+      "head": 0.8552,
+      "tail": 0.8612
+    },
+    {
+      "epoch": 2,
+      "loss": 0.27713144432902337,
+      "train_seconds": 27.74565412100003,
+      "head": 0.8596,
+      "tail": 0.8584
+    },
+    {
+      "epoch": 3,
+      "loss": 0.1395962566834357,
+      "train_seconds": 28.610675411999978,
+      "head": 0.8484,
+      "tail": 0.836
+    }
+  ],
+  "best_epoch": 1,
+  "best_window": "tail",
+  "parameters": 3114058,
+  "accuracy": 0.83952,
+  "macro_f1": 0.839506178528885,
+  "confusion": [
+    [
+      10610,
+      1890
+    ],
+    [
+      2122,
+      10378
+    ]
+  ]
+}

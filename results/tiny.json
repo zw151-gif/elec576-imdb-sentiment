@@ -1,0 +1,50 @@
+{
+  "model": "tiny",
+  "train_n": 22500,
+  "valid_n": 2500,
+  "test_n": 25000,
+  "width": 96,
+  "seed": 576,
+  "threads": 3,
+  "device": "cpu",
+  "batch": 64,
+  "learning_rate": 0.00015,
+  "history": [
+    {
+      "epoch": 1,
+      "loss": 0.5194738500489129,
+      "train_seconds": 43.17216587600001,
+      "head": 0.8072,
+      "tail": 0.8044
+    },
+    {
+      "epoch": 2,
+      "loss": 0.3831297302895122,
+      "train_seconds": 40.630073315999994,
+      "head": 0.8312,
+      "tail": 0.8352
+    },
+    {
+      "epoch": 3,
+      "loss": 0.29486659190787207,
+      "train_seconds": 43.125671416000046,
+      "head": 0.8328,
+      "tail": 0.8156
+    }
+  ],
+  "best_epoch": 2,
+  "best_window": "tail",
+  "parameters": 4386178,
+  "accuracy": 0.80796,
+  "macro_f1": 0.8075128060515312,
+  "confusion": [
+    [
+      10702,
+      1798
+    ],
+    [
+      3003,
+      9497
+    ]
+  ]
+}
