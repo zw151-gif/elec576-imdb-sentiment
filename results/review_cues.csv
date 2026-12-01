@@ -1,0 +1,61 @@
+id,stratum,cue_type,quote,fully_in_lstm,fully_in_bert
+R001,lstm_only,audience,Fans of those - as I am - will like this movie,1,1
+R002,lstm_only,direct,a well designed reverse simulation,1,1
+R003,base_only,mixed,rare failure with this uneven,0,0
+R004,both_wrong,target,get a clue,1,1
+R005,base_only,mixed,It works.,1,1
+R006,lstm_only,target,sorry to see that SURFACE has not been picked up,0,0
+R007,both_wrong,mixed,Otherwise a spectacular film,1,1
+R008,both_wrong,mixed,the romance was very good,1,1
+R009,base_only,mixed,the movie was great nonetheless,1,1
+R010,base_only,mixed,the whole movie is worth watching over and over again,1,1
+R011,both_wrong,mixed,you could do a lot worse,1,1
+R012,both_wrong,target,as it should appeal,0,0
+R013,both_wrong,target,you COMPLETELY missed the point,0,0
+R014,base_only,irony,use to keep a table from wobbling,1,1
+R015,lstm_only,mixed,Overall just stupid fun,1,1
+R016,base_only,mixed,entertaining in its excesses,1,1
+R017,base_only,mixed,"this is a daring, important work",1,1
+R018,both_wrong,mixed,I would recommend the film,1,1
+R019,lstm_only,target,The fun that was present in the other,0,0
+R020,lstm_only,target,It's Bottom 100 material,1,1
+R021,base_only,target,Read a good book about the Spanish Civil War instead,1,1
+R022,lstm_only,audience,viewer-dependent,0,0
+R023,lstm_only,mixed,the family kinda grew on me,1,1
+R024,both_wrong,target,isn't as accurate,0,0
+R025,both_wrong,audience,I would give it a 7,1,1
+R026,both_wrong,mixed,"long, dull and above all, unoriginal",0,0
+R027,both_wrong,target,the most controversial thing about the film,1,1
+R028,lstm_only,mixed,a historically accurate and superbly well acted docudrama,1,1
+R029,lstm_only,mixed,Abysmal Indonesian action film,0,0
+R030,base_only,audience,Be open minded,1,1
+R031,lstm_only,target,a grand adventure tale,0,0
+R032,both_wrong,target,a tolerable comedy about sexual intolerance,1,1
+R033,lstm_only,direct,this is the one,1,1
+R034,lstm_only,direct,It's natural,1,1
+R035,base_only,direct,the symbol of an era,1,1
+R036,base_only,irony,Its worth the price of the game by itself,1,1
+R037,both_wrong,mixed,This was a 10/10 show until,1,1
+R038,base_only,irony,RATED NO REELS OUT OF FIVE,1,1
+R039,both_wrong,mixed,I found it too unpleasant,0,0
+R040,lstm_only,irony,the makers of this movie,1,1
+R041,base_only,mixed,MacMurray is stiff,1,1
+R042,base_only,mixed,a thoroughly enjoying film,0,0
+R043,lstm_only,mixed,The movie works for me,1,1
+R044,both_wrong,target,retain the Talk Show With Spike Feresten Franchise,1,1
+R045,lstm_only,direct,A sparkling movie,0,0
+R046,base_only,audience,House of Dracula is worth seeing,1,1
+R047,both_wrong,mixed,I absolutely like this film a lot,0,0
+R048,base_only,direct,To everyone involved: bravo,1,1
+R049,base_only,mixed,it's hilarious; but it's very repulsive,0,0
+R050,lstm_only,irony,was made to make us sleep,1,1
+R051,lstm_only,target,His  ability to portray,0,0
+R052,lstm_only,direct,Reba gets 2/10,1,1
+R053,both_wrong,target,I think it's better than,1,1
+R054,base_only,target,See The China Syndrome,1,1
+R055,both_wrong,target,the themes it deals with hold as much truth,0,0
+R056,base_only,target,the original MY BLOODY VALENTINE is still,1,1
+R057,lstm_only,mixed,Script is quite standard,1,1
+R058,both_wrong,direct,Superb art direction,1,1
+R059,both_wrong,mixed,Overall it's a movie worth watching at home,1,1
+R060,base_only,target,enjoy the difference,1,1

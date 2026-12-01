@@ -49,7 +49,7 @@ def paragraph(x,y,width,txt,sz=16,leading=22,co=ink):
 def section(x,y,s):text(x,y,s,19,'Bold',teal)
 rect(0,0,W,H,'#fffefa');rect(0,0,W,173,ink)
 text(43,57,'Sentiment analysis of movie reviews',41,'Display','#ffffff')
-text(45,103,'When should a CPU service send a review to BERT?',24,'Body','#dee9e6')
+text(45,103,'26.1% sent to BERT: 87.50% accuracy, 67.4% lower mean latency. p95 rose from 75.5 to 77.3 ms.',21,'Body','#dee9e6')
 text(45,145,'Zelin Liang   •   Ruohan Dong   •   Yiming Sun   •   Zeyuan Wang     |     Rice University',17,'Body','#e0efeb')
 x0,x1,x2=44,503,967
 w0,w1,w2=416,420,429
@@ -60,8 +60,10 @@ section(x0,463,'Data and selection')
 line(x0,476,x0+w0)
 text(x0,510,'50,000',32,'Bold',ink);text(x0+143,506,'labeled IMDb reviews',17)
 text(x0,547,'22,500 fit  /  2,500 validation  /  25,000 test',15,'Bold')
-text(x0,581,'Accuracy vs. mean CPU latency',16,'Bold',teal)
-cv.drawImage(str(root/'paper/figures/deployment.png'),x0,H-783,width=w0,height=193,mask='auto',preserveAspectRatio=True,anchor='c')
+text(x0,594,'What failed during training?',16,'Bold',teal)
+paragraph(x0,625,w0,'BiLSTM training loss fell from 0.478 to 0.140, but validation accuracy on review endings fell from 86.12% to 83.60%. We retained epoch one.',15,21)
+text(x0,727,'Next test',16,'Bold',teal)
+paragraph(x0,751,w0,'Repeat the routing benchmark on fresh reviews under concurrent CPU traffic.',14,18)
 section(x1,219,'Models and training')
 for top,name,desc,ch in [(242,'GloVe BiLSTM','100d word vectors → 2 recurrent layers → masked mean pooling',teal),(330,'BERT-Tiny','2 encoder layers, 128 hidden units → pooled [CLS] → binary head',sand),(418,'BERT-base','12 encoder layers, 768 hidden units → pooled [CLS] → binary head',blue)]:
     rect(x1,top,5,72,ch)
@@ -71,13 +73,9 @@ section(x1,542,'Which reviews need BERT?')
 line(x1,554,x1+w1)
 paragraph(x1,582,w1,f"On 128 synthetic contrast pairs, BERT-base solved {target_pairs['base']}/32 opinion-target pairs versus {target_pairs['lstm']}/32 for BiLSTM. Both versions must be correct.",15,21)
 paragraph(x1,686,w1,f"On real reviews, only BERT-base was correct {p['right_only']:,} times. Only BiLSTM was correct {p['left_only']:,} times. Net gain: {p['right_only']-p['left_only']:,} correct decisions.",15,21)
-section(x2,219,'Results on 25,000 held-out reviews')
+section(x2,219,'Accuracy vs. mean CPU latency')
 line(x2,231,x2+w2)
-for i,(name,v,ch) in enumerate([('BiLSTM',100*l['accuracy'],teal),('BERT-Tiny',100*t['accuracy'],sand),('BERT-base',bacc,blue)]):
-    top=251+i*62
-    text(x2,top+16,name,16,'Bold',ch)
-    cv.setFont('Bold',16);cv.setFillColor(c(ink));cv.drawRightString(W-44,H-top-16,f'{v:.2f}%')
-    rect(x2,top+24,w2,10,'#e4e9e6');rect(x2,top+24,w2*v/100,10,ch)
+cv.drawImage(str(root/'paper/figures/deployment.png'),x2,H-447,width=w2,height=208,preserveAspectRatio=True,anchor='c',mask='auto')
 y=paragraph(x2,462,w2,f"BERT-base minus BiLSTM: {delta:+.2f} percentage points (paired 95% interval {100*p['ci'][0]:.2f} to {100*p['ci'][1]:.2f}).",16,23)
 section(x2,550,'CPU inference trade-off')
 line(x2,562,x2+w2)
@@ -87,11 +85,11 @@ text(x2+235,588,'Reviews/s',13,'Bold')
 text(x2+345,588,'MiB',13,'Bold')
 for i,(label,key) in enumerate([('BiLSTM','lstm'),('BERT-Tiny','tiny'),('BERT-base','base')]):
     row=613+i*26
-    text(x2,row,label,13)
+    text(x2,row,label+' '+format(100*load(key)['accuracy'],'.1f')+'%',12)
     text(x2+148,row,f"{perf[key]['p95_ms']:.1f}",13)
     text(x2+235,row,f"{perf[key]['throughput']:.1f}",13)
     text(x2+345,row,f"{perf[key]['checkpoint_mib']:.1f}",13)
-y=paragraph(x2,710,w2,'Four CPU threads. p95 uses single reviews. Throughput uses batches of 24. MiB is checkpoint size.',13,18)
+y=paragraph(x2,710,w2,'Separate 96-review standalone timing run. Four CPU threads. Throughput uses batches of 24. MiB is checkpoint size.',13,18)
 rect(0,790,W,146,'#e9efeb')
 text(44,821,'Selective inference on CPU',15,'Bold',teal)
 paragraph(44,846,664,f"Route {100*mid['routed']/mid['total']:.1f}% to BERT: {100*mid['accuracy']:.2f}% accuracy vs. {100*control['accuracy']:.2f}% for random routing. Mean latency was {mid['mean_ms']:.1f} ms vs. {solo_base['mean_ms']:.1f} ms for always-BERT. The cascade p95 was {mid['p95_ms']:.1f} ms (1,000 timed requests).",14,19)
@@ -113,9 +111,9 @@ add(1,'Five-minute poster presentation')
 add(2,'Rehearsal script • Four speaking parts • Aim to finish by 4:45 and leave five minutes for questions.')
 parts=[
 ('0:00–0:55   |   The question',"""Imagine reading a movie review that praises two actors, recommends another film, and ends by telling you to skip the one under review. Counting positive words could send you in exactly the wrong direction. And if you stop reading after the first paragraph, you may never see the verdict. We wanted to know how much a larger language model helps under that constraint. We compared a bidirectional LSTM, BERT-base, and a much smaller BERT model on the same IMDb reviews. Our research question combines accuracy and cost. How many decisions change when we switch models, and what does that change cost for a small CPU service?"""),
-('0:55–2:05   |   The experiment',"""The corpus contains fifty thousand labeled reviews. We kept the original twenty-five thousand test reviews untouched for final scoring. From the training side, we set aside twenty-five hundred reviews for validation, evenly divided between labels. All three models therefore learned and were evaluated on the same review IDs. On the poster, the middle column shows what changed. The LSTM uses pretrained GloVe word vectors and averages the recurrent states. The BERT models use a classification token and update all their pretrained layers. The tiny version has two encoder layers; the base version has twelve. We gave each model ninety-six input positions. For BERT that leaves ninety-four pieces of actual text. More than nine out of ten reviews exceeded the available space. We trained on openings and used validation to choose both the training epoch and whether to read the beginning or the end at test time."""),
-('2:05–3:35   |   What changed',f"""The bars on the right show the held-out results. The recurrent classifier reached 83.95 percent accuracy. BERT-Tiny reached 80.80 percent, and BERT-base reached {bacc:.2f} percent. Going from the LSTM to BERT-base changed accuracy by {delta:+.2f} percentage points. Because the models read the same reviews, we can follow each individual decision. BERT-base was the only one of the two to get {p['right_only']:,} reviews right. The reverse happened on {p['left_only']:,} reviews. A model with higher accuracy can still lose useful correct decisions when we switch. We measured CPU inference on four threads with the same review inputs, including tokenization. At the 95th percentile, a single review took {perf['lstm']['p95_ms']:.1f} milliseconds for BiLSTM and {perf['base']['p95_ms']:.1f} for BERT-base. We also measured batch throughput and checkpoint size. We then tested selective inference. We let the recurrent model handle confident cases and sent the rest to BERT. At the nominal quarter budget, accuracy reached {100*mid['accuracy']:.2f} percent, compared with {100*control['accuracy']:.2f} for the same number of randomly assigned BERT calls. Mean latency was {mid['mean_ms']:.1f} milliseconds versus {solo_base['mean_ms']:.1f} for always using BERT. The slowest requests still run both models."""),
-('3:35–4:45   |   Reading the errors',f"""One positive reviewer said that the film deserved a theatrical release, criticized several competing horror movies, and still recommended the film. Both compact models called the review negative. Its entire text fit within the input budget, so in this example simply increasing the window would not restore missing information. The model needs to connect each opinion to the film it describes. We also built 128 matched pairs covering negation, mixed sentiment, opinion targets and irony cues. Correctness requires both versions in a pair. On the opinion-target pairs, BERT-base got {target_pairs['base']} of 32 fully correct, compared with {target_pairs['lstm']} for BiLSTM. These controlled examples show where models disagree even when both versions fit in the input window. Truncation remains a separate concern for long reviews. In the group under a hundred words, BERT-base reached {100*a['groups']['Under 100 words']['base']:.1f} percent. In reviews with at least three hundred words it reached {100*a['groups']['300+ words']['base']:.1f} percent. Those groups may differ in several ways. A cleaner follow-up would keep every review and every input budget fixed while comparing the opening, the ending, and a combination of both. That would test whether what we need is more text or a better choice of which text to read. Thank you.""")]
+('0:55–2:05   |   The experiment',"""The corpus contains fifty thousand labeled reviews. We kept the original twenty-five thousand test reviews untouched for final scoring. From the training side, we set aside twenty-five hundred reviews for validation, evenly divided between labels. All three models therefore learned and were evaluated on the same review IDs. On the poster, the middle column shows what changed. We compared a recurrent model with a compact and a full-size Transformer. We gave each model ninety-six input positions. For BERT that leaves ninety-four pieces of actual text. More than nine out of ten reviews exceeded the available space. We trained on openings and used validation to choose both the training epoch and whether to read the beginning or the end at test time."""),
+('2:05–3:35   |   What changed',f"""The upper-right plot shows mean CPU latency on a logarithmic scale against accuracy. Moving left saves time. Moving up gains correct decisions. The recurrent classifier reached 83.95 percent accuracy. BERT-Tiny reached 80.80 percent, and BERT-base reached {bacc:.2f} percent. Going from the LSTM to BERT-base changed accuracy by {delta:+.2f} percentage points. Because the models read the same reviews, we can follow each individual decision. BERT-base was the only one of the two to get {p['right_only']:,} reviews right. The reverse happened on {p['left_only']:,} reviews. A model with higher accuracy can still lose useful correct decisions when we switch. We measured CPU inference on four threads with the same review inputs, including tokenization. At the 95th percentile, a single review took {perf['lstm']['p95_ms']:.1f} milliseconds for BiLSTM and {perf['base']['p95_ms']:.1f} for BERT-base. We also measured batch throughput and checkpoint size. We then tested selective inference. We let the recurrent model handle confident cases and sent the rest to BERT. At the nominal quarter budget, accuracy reached {100*mid['accuracy']:.2f} percent, compared with {100*control['accuracy']:.2f} for the same number of randomly assigned BERT calls. Mean latency was {mid['mean_ms']:.1f} milliseconds versus {solo_base['mean_ms']:.1f} for always using BERT. The slowest requests still run both models."""),
+('3:35–4:45   |   Reading the errors',f"""One positive reviewer said that the film deserved a theatrical release, criticized several competing horror movies, and still recommended the film. Both compact models called the review negative. Its entire text fit within the input budget, so in this example simply increasing the window would not restore missing information. The model needs to connect each opinion to the film it describes. In the 60-review excerpt audit, one reviewer explicitly called the film spectacular after criticizing a relationship. Both models saw the endorsement and still missed the rating label. We also built 128 matched pairs covering negation, mixed sentiment, opinion targets and irony cues. Correctness requires both versions in a pair. On the opinion-target pairs, BERT-base got {target_pairs['base']} of 32 fully correct, compared with {target_pairs['lstm']} for BiLSTM. These controlled examples show where models disagree even when both versions fit in the input window. Truncation remains a separate concern for long reviews. In the group under a hundred words, BERT-base reached {100*a['groups']['Under 100 words']['base']:.1f} percent. In reviews with at least three hundred words it reached {100*a['groups']['300+ words']['base']:.1f} percent. Those groups may differ in several ways. A cleaner follow-up would keep every review and every input budget fixed while comparing the opening, the ending, and a combination of both. That would test whether what we need is more text or a better choice of which text to read. Thank you.""")]
 from reportlab.platypus import PageBreak
 for i,(heading,body) in enumerate(parts):
     if i == 3:

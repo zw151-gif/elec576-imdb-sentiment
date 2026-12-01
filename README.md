@@ -43,6 +43,7 @@ four CPU threads for the deployment comparison. Keep the checkpoints in results/
     python cascade.py
     python routing_predictions.py
     python duplicate_sensitivity.py
+    python tiny_latency.py
     python cascade_figures.py
     python compare.py
     python handouts.py deliverables
@@ -58,3 +59,5 @@ Run `python annotation_packets.py` once in a clean output directory and then
 only. Keep annotation_packets/key.csv with the coordinator until ratings are
 locked. To score the four returned files, use
 `python annotation_review.py PATH_TO_COMPLETED_PACKETS` from the repository root.
+
+The final natural-review audit is a single automated excerpt coding pass. After generating the anonymous packets and visible windows, run `python review_cues.py` to verify each selected phrase against its source and reproduce the table. The separate four-reader packet is an unused protocol. No human agreement statistic is reported.

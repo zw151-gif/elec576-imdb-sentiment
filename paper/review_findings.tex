@@ -1,0 +1,11 @@
+\subsection{Cue retention in 60 natural reviews}
+We sampled 20 reviews per joint correctness stratum and hid ratings, model scores and stratum identifiers during coding. A single automated reading of the first 170 and last 240 characters of each review selected one short evaluative or contextual cue and one primary category. Categories describe the excerpt: mixed evaluations, an opinion aimed at another entity, an audience-dependent recommendation, ironic wording, or a direct description or judgment. A script then checked whether the entire selected phrase occurred in each model's ending window after lowercasing and whitespace normalization. This measures retention of one phrase. Other evidence can appear in the middle or elsewhere in the window.
+
+\begin{table}[t]\centering\caption{Single-pass excerpt coding, 20 reviews per row. Last column counts complete cue retention in the BiLSTM and BERT windows, respectively.}\setlength{\tabcolsep}{2pt}\footnotesize\begin{tabular}{lrrrrrr}\hline
+Correct model & Mixed & Target & Direct & Irony & Audience & Kept A/B \\\hline
+BERT only & 9 & 4 & 2 & 3 & 2 & 17/17 \\
+BiLSTM only & 6 & 5 & 5 & 2 & 2 & 13/13 \\
+Neither & 9 & 9 & 1 & 0 & 1 & 13/13 \\\hline
+\end{tabular}\end{table}
+
+In R007 the reviewer criticizes how a relationship is handled, then closes by calling the film spectacular. Both models saw that explicit endorsement and still missed the rating label. In R031 the opening praises the film as a grand adventure, while the ending criticizes other titles in the director's career. Neither ending window retained the selected praise, yet the BiLSTM classified the review correctly. Missing one cue therefore does not suffice to explain an error. Among the 20 joint failures, nine excerpts contained mixed evaluations and another nine shifted the target of judgment. These counts describe an equally stratified sample. A single automated coding pass supplies neither independent reader agreement nor a population frequency.

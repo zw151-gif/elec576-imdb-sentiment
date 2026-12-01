@@ -56,14 +56,16 @@ parts.append(f"At the largest budget the cascade classified {half['additional_co
 parts.append("Timing used four CPU threads, resident models and batch size one. The input order was identical across policies, with raw text in memory. Timing includes cleaning, tokenization, model execution and routing. Accuracy uses archived per-review predictions after numerical replay checks. Latency is a single-host observation, and the random control is one seeded allocation. These post-hoc results warrant validation on fresh reviews before deployment.")
 (root/'paper/cascade.tex').write_text('\n\n'.join(parts))
 fig, ax = plt.subplots(figsize=(5.4,2.4))
-for r in [lstm,*gates,base]:
-    lab = {'lstm':'BiLSTM','base':'BERT-base'}.get(r['policy'])
+tiny = json.loads((root/"results/tiny_latency.json").read_text())
+for r in [lstm,tiny,*gates,base]:
+    lab = {'lstm':'BiLSTM','base':'BERT-base','tiny':'BERT-Tiny'}.get(r['policy'])
     if lab is None:
         lab = f"{100*r['nominal_budget']:.0f}% budget"
     ax.scatter(r['mean_ms'],100*r['accuracy'],s=32,c='#126562')
-    ax.annotate(lab,(r['mean_ms'],100*r['accuracy']),xytext=(2,7),textcoords='offset points',
+    ax.annotate(lab,(r['mean_ms'],100*r['accuracy']),xytext=(0,-13) if r==base else (0,7),textcoords='offset points',
                 ha='right' if r==base else 'left',fontsize=9)
-ax.set(xlabel='Mean time per review (ms)',ylabel='Accuracy (%)',ylim=(83.4,89.1))
+ax.set_xscale('log')
+ax.set(xlabel='Mean time per review (ms, log scale)',ylabel='Accuracy (%)',ylim=(80,89.4))
 ax.grid(alpha=.18)
 fig.tight_layout()
 fig.savefig(root/'paper/figures/deployment.png',dpi=160)
@@ -72,5 +74,4 @@ sens = json.loads((root/'results/duplicate_sensitivity.json').read_text())
 with (root/'paper/cascade.tex').open('a') as f:
     f.write("\n\n"+r"\subsection{Sensitivity to repeated reviews}"+"\n")
     f.write(f"Normalized-text hashes identified {audit['shared_text_hashes']['fit_test']} distinct strings shared by fitting and test, and {audit['shared_text_hashes']['validation_test']} shared by validation and test. After excluding all strings seen in either training partition and keeping one test review per remaining string, {sens['n']:,} reviews remained. The BiLSTM, quarter-budget cascade and BERT-base achieved {100*sens['accuracy']['lstm']:.2f}, {100*sens['accuracy']['gate_0.25']:.2f} and {100*sens['accuracy']['base']:.2f} percent accuracy respectively. This check preserves the original thresholds. It detects exact normalized matches only.")
-    f.write("\n\n"+r"\subsection{Independent review protocol}"+"\n")
-    f.write("We prepared a stratified review set with 20 cases correct only for the BiLSTM, 20 correct only for BERT-base and 20 missed by both. Each review was assigned to two of four readers using anonymous IDs. Readers first judge the full review, record its sentiment, select a primary difficulty and quote the evidence. They then mark whether that evidence survives each input window. The packets omit model predictions and IMDb ratings. Human agreement and category frequencies await completed independent annotations.")
+    f.write("\n"+r"\input{review_findings}"+"\n")

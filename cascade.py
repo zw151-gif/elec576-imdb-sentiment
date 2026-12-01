@@ -57,14 +57,14 @@ class Recurrent(nn.Module):
 def predictor(name, vocab):
     meta = json.loads((RESULTS / f"{name}.json").read_text())
     width, window = meta["width"], meta["best_window"]
-    if name == "base":
+    if name in ("base", "tiny"):
         tokenizer = BertTokenizerFast.from_pretrained(str(DATA / name), model_max_length=1000000)
         with torch.device("meta"):
             model = BertForSequenceClassification(BertConfig.from_pretrained(str(DATA / name)))
     else:
         model = Recurrent(len(vocab) + 2)
     model.load_state_dict(torch.load(RESULTS / f"{name}.pt", map_location="cpu", weights_only=True, mmap=True),assign=True)
-    if name=="base":
+    if name in ("base", "tiny"):
         emb = model.bert.embeddings
         emb.position_ids = torch.arange(emb.position_embeddings.num_embeddings).expand((1,-1))
         emb.token_type_ids = torch.zeros_like(emb.position_ids)
@@ -72,14 +72,14 @@ def predictor(name, vocab):
 
     def predict(raw):
         text = clean(raw)
-        if name == "base":
+        if name in ("base", "tiny"):
             tokens = tokenizer(text, add_special_tokens=False)["input_ids"]
             budget = width - 2
         else:
             tokens = [vocab.get(word, 1) for word in WORDS.findall(text)]
             budget = width
         ids = tokens[:budget] if window == "head" else tokens[-budget:]
-        if name == "base":
+        if name in ("base", "tiny"):
             ids = [tokenizer.cls_token_id, *ids, tokenizer.sep_token_id]
         padded = torch.tensor([ids + [0] * (width - len(ids))])
         logits = model(padded) if name == "lstm" else model(padded, attention_mask=padded.ne(0)).logits
