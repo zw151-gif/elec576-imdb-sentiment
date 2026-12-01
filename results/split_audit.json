@@ -1,0 +1,17 @@
+{
+  "rows": {
+    "validation": 2500,
+    "fit": 22500,
+    "test": 25000
+  },
+  "distinct_hashes": {
+    "validation": 2500,
+    "fit": 22413,
+    "test": 24799
+  },
+  "shared_text_hashes": {
+    "fit_validation": 11,
+    "fit_test": 114,
+    "validation_test": 9
+  }
+}

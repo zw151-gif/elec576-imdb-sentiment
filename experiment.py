@@ -14,6 +14,7 @@ import numpy as np
 import torch
 from sklearn.metrics import accuracy_score, confusion_matrix, f1_score
 from torch import nn
+from model_lstm import Recurrent, words
 from transformers import BertForSequenceClassification, BertTokenizerFast
 
 parser = argparse.ArgumentParser(description=__doc__)
@@ -51,24 +52,12 @@ y = {name:torch.tensor([r[2] for r in rows]) for name,rows in [('train',train),(
 batch_size = args.batch
 width = args.width
 
-class Recurrent(nn.Module):
-    def __init__(self, weights):
-        super().__init__()
-        self.embedding = nn.Embedding.from_pretrained(weights, freeze=False, padding_idx=0)
-        self.rnn = nn.LSTM(100, 48, num_layers=2, dropout=.2, bidirectional=True, batch_first=True)
-        self.output = nn.Sequential(nn.Dropout(.2), nn.Linear(96, 2))
-
-    def forward(self, ids):
-        hidden, _ = self.rnn(self.embedding(ids))
-        mask = ids.ne(0).unsqueeze(-1)
-        return self.output((hidden * mask).sum(1) / mask.sum(1).clamp_min(1))
-
 if args.model == "lstm":
-    words = re.compile(r"[a-z]+(?:'[a-z]+)?|[0-9]+|[^\w\s]")
     counts = Counter()
     for _, text, _ in train:
         counts.update(words.findall(text))
     vocab = {w:i+2 for i,(w,_) in enumerate(counts.most_common(30000))}
+    (args.out/"word_vocab.json").write_text(json.dumps(vocab))
     weights = torch.randn(len(vocab)+2,100)*.05
     weights[0].zero_()
     with gzip.open(args.data/"glove.gz", "rt") as src:

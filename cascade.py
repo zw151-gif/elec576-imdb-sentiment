@@ -59,10 +59,15 @@ def predictor(name, vocab):
     width, window = meta["width"], meta["best_window"]
     if name == "base":
         tokenizer = BertTokenizerFast.from_pretrained(str(DATA / name), model_max_length=1000000)
-        model = BertForSequenceClassification(BertConfig.from_pretrained(str(DATA / name)))
+        with torch.device("meta"):
+            model = BertForSequenceClassification(BertConfig.from_pretrained(str(DATA / name)))
     else:
         model = Recurrent(len(vocab) + 2)
-    model.load_state_dict(torch.load(RESULTS / f"{name}.pt", map_location="cpu", weights_only=True))
+    model.load_state_dict(torch.load(RESULTS / f"{name}.pt", map_location="cpu", weights_only=True, mmap=True),assign=True)
+    if name=="base":
+        emb = model.bert.embeddings
+        emb.position_ids = torch.arange(emb.position_embeddings.num_embeddings).expand((1,-1))
+        emb.token_type_ids = torch.zeros_like(emb.position_ids)
     model.eval()
 
     def predict(raw):
@@ -114,7 +119,19 @@ def main():
         for scorer, rows in [(lstm, small), (base, large)]:
             if abs(scorer(raw) - float(rows[keys[i]]["positive_probability"])) > 1e-4:
                 raise ValueError("Checkpoint replay differs from archived predictions")
+    print("Validation and replay checks passed", flush=True)
     output = []
+    for policy, scorer, predicted in [("lstm", lstm, a), ("base", base, b)]:
+        elapsed = []
+        for raw in texts:
+            start = time.perf_counter_ns()
+            scorer(raw)
+            elapsed.append((time.perf_counter_ns()-start)/1e6)
+        print("Timed", policy, flush=True)
+        output.append(dict(policy=policy, accuracy=float(np.mean(predicted==y)),
+                           timing_n=len(elapsed), mean_ms=float(np.mean(elapsed)),
+                           p95_ms=float(np.percentile(elapsed,95))))
+
     for budget in [.1, .25, .5]:
         threshold = float(np.quantile(val_margin, budget))
         route = margins <= threshold
@@ -133,7 +150,13 @@ def main():
                 if send:
                     score = base(raw)
                 elapsed.append((time.perf_counter_ns()-start) / 1e6)
-            output.append(dict(policy=policy, nominal_budget=budget, threshold=threshold,
+            diff = (pred == y).astype(int) - (a == y).astype(int)
+            hist = np.bincount(diff+1, minlength=3)/len(diff)
+            draws = np.random.default_rng(576).multinomial(len(diff),hist,size=10000)
+            interval = np.percentile((draws[:,2]-draws[:,0])/len(diff), [2.5,97.5])
+            print("Timed",policy,budget,flush=True)
+            output.append(dict(gain_ci=interval.tolist(), corrected=int(sum(diff==1)),
+                               lost=int(sum(diff==-1)), policy=policy, nominal_budget=budget, threshold=threshold,
                                routed=n, total=len(keys), accuracy=float(np.mean(pred==y)),
                                macro_f1=float(f1_score(y,pred,average="macro")),
                                timing_n=len(elapsed), mean_ms=float(np.mean(elapsed)),
@@ -143,3 +166,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+

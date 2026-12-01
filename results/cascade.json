@@ -1,0 +1,124 @@
+[
+  {
+    "policy": "lstm",
+    "accuracy": 0.83952,
+    "timing_n": 1000,
+    "mean_ms": 1.7992797209999998,
+    "p95_ms": 2.3317842499999997
+  },
+  {
+    "policy": "base",
+    "accuracy": 0.88084,
+    "timing_n": 1000,
+    "mean_ms": 54.993437316,
+    "p95_ms": 75.46130609999999
+  },
+  {
+    "gain_ci": [
+      0.01756,
+      0.02276
+    ],
+    "corrected": 820,
+    "lost": 316,
+    "policy": "uncertainty",
+    "nominal_budget": 0.1,
+    "threshold": 0.07196444272994995,
+    "routed": 2567,
+    "total": 25000,
+    "accuracy": 0.85968,
+    "macro_f1": 0.8596650539914462,
+    "timing_n": 1000,
+    "mean_ms": 9.600429934,
+    "p95_ms": 73.65506774999999
+  },
+  {
+    "gain_ci": [
+      0.0034,
+      0.0064
+    ],
+    "corrected": 245,
+    "lost": 123,
+    "policy": "random",
+    "nominal_budget": 0.1,
+    "threshold": 0.07196444272994995,
+    "routed": 2567,
+    "total": 25000,
+    "accuracy": 0.8444,
+    "macro_f1": 0.8443831684835033,
+    "timing_n": 1000,
+    "mean_ms": 6.992714423,
+    "p95_ms": 49.51064229999999
+  },
+  {
+    "gain_ci": [
+      0.03184,
+      0.03928
+    ],
+    "corrected": 1597,
+    "lost": 709,
+    "policy": "uncertainty",
+    "nominal_budget": 0.25,
+    "threshold": 0.1803622841835022,
+    "routed": 6526,
+    "total": 25000,
+    "accuracy": 0.87504,
+    "macro_f1": 0.875021519982065,
+    "timing_n": 1000,
+    "mean_ms": 17.953791308,
+    "p95_ms": 77.25442865
+  },
+  {
+    "gain_ci": [
+      0.009,
+      0.01368
+    ],
+    "corrected": 605,
+    "lost": 321,
+    "policy": "random",
+    "nominal_budget": 0.25,
+    "threshold": 0.1803622841835022,
+    "routed": 6526,
+    "total": 25000,
+    "accuracy": 0.85088,
+    "macro_f1": 0.8508618228003418,
+    "timing_n": 1000,
+    "mean_ms": 20.277658558000002,
+    "p95_ms": 79.37162959999999
+  },
+  {
+    "gain_ci": [
+      0.038199,
+      0.04696
+    ],
+    "corrected": 2165,
+    "lost": 1101,
+    "policy": "uncertainty",
+    "nominal_budget": 0.5,
+    "threshold": 0.3369985595345497,
+    "routed": 13220,
+    "total": 25000,
+    "accuracy": 0.88208,
+    "macro_f1": 0.8820447787596659,
+    "timing_n": 1000,
+    "mean_ms": 33.547145431,
+    "p95_ms": 82.02714909999999
+  },
+  {
+    "gain_ci": [
+      0.0172,
+      0.02396
+    ],
+    "corrected": 1212,
+    "lost": 698,
+    "policy": "random",
+    "nominal_budget": 0.5,
+    "threshold": 0.3369985595345497,
+    "routed": 13220,
+    "total": 25000,
+    "accuracy": 0.86008,
+    "macro_f1": 0.8600584825922835,
+    "timing_n": 1000,
+    "mean_ms": 45.25546052199999,
+    "p95_ms": 86.5190565
+  }
+]

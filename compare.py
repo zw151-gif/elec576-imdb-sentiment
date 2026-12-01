@@ -11,6 +11,7 @@ root=Path(__file__).resolve().parent
 res=root/'results'
 paper=root/'paper'
 figdir=paper/'figures'
+figdir.mkdir(parents=True,exist_ok=True)
 models=['lstm','tiny','base']
 names=['BiLSTM','BERT-Tiny','BERT-base']
 colors=['#146664','#b66b37','#324c87']
@@ -85,3 +86,16 @@ keys=['neg/1961_1.txt','pos/7357_10.txt','neg/8069_4.txt','neg/10678_2.txt']
 case={k:{m:float(tables[m].loc[k,'positive_probability']) for m in models} for k in keys}
 ctx=dict(stats=stats,groups=analysis['groups'],pair=pair,case=case,models=models,names=dict(zip(models,names)),base=last,lstm=first,tiny=stats['tiny'])
 (paper/'report.tex').write_text(env.get_template('report.template').render(**ctx))
+
+benchmark = load("robustness")
+bench = benchmark["results"]
+limits = {"latency": 25, "accuracy": 85}
+eligible_latency = [m for m in models if bench[m]["p95_ms"] <= limits["latency"]]
+eligible_accuracy = [m for m in models if 100 * stats[m]["accuracy"] >= limits["accuracy"]]
+budgets = {
+    "latency": ctx["names"][max(eligible_latency, key=lambda m: stats[m]["accuracy"])] if eligible_latency else None,
+    "accuracy": ctx["names"][min(eligible_accuracy, key=lambda m: bench[m]["checkpoint_mib"])] if eligible_accuracy else None,
+}
+families = list(bench["base"]["probes"])
+ctx.update(benchmark=benchmark, bench=bench, limits=limits, budgets=budgets, families=families)
+(paper / "robustness.tex").write_text(env.get_template("robustness.template").render(**ctx))

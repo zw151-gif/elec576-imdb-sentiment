@@ -1,0 +1,42 @@
+\section{Deployment benchmark}
+\label{s:deployment}
+The training cost above is paid when fitting or updating a model. Serving latency and memory recur for every deployment, which makes them central when choosing a classifier for a small CPU host. We measured the three fitted classifiers on the same <<benchmark.threads>> PyTorch threads per model and the same sampled IMDb inputs. The host reported \mbox{<<benchmark.cpu>>}. Model execution used float32 under inference mode. Measurements begin with raw review text and include cleanup, window selection, tokenization, the forward pass and probability conversion. Model loading and HTTP overhead are outside the measurement. We ran each model in its own process and warmed the batch path before measuring.
+
+For latency, we timed <<benchmark.single_n>> single-review requests individually and report the median and 95th percentile. For throughput, we used batches of <<benchmark.batch_size>> and took the median request rate across <<benchmark.batch_repetitions>> passes over the same <<benchmark.batch_n>> reviews. The best-performing window for each model was selected beforehand on IMDb validation. The benchmark configuration, sampled IDs determined by seed 576, and rates from the three repetitions are reproducible from the code. Host scheduling and other load can still affect the timing tails.
+
+\begin{table}[t]\centering
+\caption{CPU serving benchmark. Latency includes preprocessing. Warm RSS is total resident process memory after warmup.}
+\label{t:inference}
+\begin{tabular}{lrrr}\hline
+ & BiLSTM & BERT-Tiny & BERT-base \\\hline
+p50 latency (ms) & <<bench.lstm.p50_ms|f2>> & <<bench.tiny.p50_ms|f2>> & <<bench.base.p50_ms|f2>> \\
+p95 latency (ms) & <<bench.lstm.p95_ms|f2>> & <<bench.tiny.p95_ms|f2>> & <<bench.base.p95_ms|f2>> \\
+Reviews/s, batch 24 & <<bench.lstm.throughput|f2>> & <<bench.tiny.throughput|f2>> & <<bench.base.throughput|f2>> \\
+Checkpoint (MiB) & <<bench.lstm.checkpoint_mib|f2>> & <<bench.tiny.checkpoint_mib|f2>> & <<bench.base.checkpoint_mib|f2>> \\
+Warm RSS (MiB) & <<bench.lstm.warm_rss_mib|f2>> & <<bench.tiny.warm_rss_mib|f2>> & <<bench.base.warm_rss_mib|f2>> \\\hline
+\end{tabular}
+\end{table}
+
+As Table~\ref{t:inference} shows, BERT-base's p95 is <<(bench.base.p95_ms/bench.lstm.p95_ms)|f2>> times the BiLSTM's under our single-request protocol. Its checkpoint is <<(bench.base.checkpoint_mib/bench.lstm.checkpoint_mib)|f2>> times larger. Checkpoint size measures stored weights. Warm RSS additionally includes the runtime, tokenizer, model allocations and allocator behavior. These figures are useful for screening hardware budgets. A service deployment should still measure its own latency under concurrent traffic and its own memory limits.
+
+The relevant choice depends on the requirement. Under a <<limits.latency>> ms single-request p95 target, the highest IMDb accuracy among the qualifying models is <% if budgets.latency %><<budgets.latency>><% else %>unavailable because no measured model qualifies<% endif %>. Under an <<limits.accuracy>>\% test-accuracy target, the smallest qualifying checkpoint belongs to <% if budgets.accuracy %><<budgets.accuracy>><% else %>no measured model<% endif %>. These are example screening thresholds applied to our measurements. A background job that can batch reviews should compare throughput, and an interactive system should budget against p95.
+
+\section{Controlled sentiment probes}
+\label{s:probes}
+The natural IMDb slices identify texts that contain a cue but cannot determine which clause expresses the verdict. To complement them, we constructed 128 balanced contrast pairs (256 cases), 32 pairs for each of four language phenomena. Each phenomenon uses four matched templates crossed with eight film genres. Template authors specify the polarities by construction. We use both versions of each pair: a model gets credit at the pair level only if it predicts both labels correctly. This criterion penalizes a model that gives the same answer for two texts with opposite overall sentiment. The cases were generated separately from training and excluded from model selection.
+
+Negation pairs change whether a reviewer recommends, enjoys or pays attention to the film. Mixed-sentiment pairs give opposite polarities to an aspect and the overall verdict. Opinion-target pairs place praise and criticism on the reviewed film and another film, then switch the two evaluations. Irony-cue pairs hold an ostensibly positive expression such as \emph{What a masterpiece} constant while the following clause signals satisfaction or regret. This is a focused test of one pattern of irony with explicit evidence in the sentence.
+
+\begin{table}[t]\centering
+\caption{Pairs with both reviews classified correctly, out of 32 per row.}
+\label{t:probes}
+\begin{tabular}{lrrr}\hline
+ & BiLSTM & BERT-Tiny & BERT-base \\\hline
+<% for family in families %>
+<<family>> & <<bench.lstm.probes[family].both_correct>> & <<bench.tiny.probes[family].both_correct>> & <<bench.base.probes[family].both_correct>> \\
+<% endfor %>
+\hline
+\end{tabular}
+\end{table}
+
+Table~\ref{t:probes} shows that BERT-base handles <<bench.base.probes["Opinion target"].both_correct>> of 32 opinion-target pairs, versus <<bench.lstm.probes["Opinion target"].both_correct>> for the BiLSTM. The pattern reverses for the two BERT variants on irony cues: BERT-Tiny gets <<bench.tiny.probes["Irony cues"].both_correct>> pairs fully correct and BERT-base gets <<bench.base.probes["Irony cues"].both_correct>>. All three find these constructions harder than the aggregate IMDb result would suggest. The eight genre variations within a template are related, so treating all 128 pairs as independent would overstate the breadth of the evidence. The table is a diagnostic of particular failure modes, with no claim about their population rates in IMDb. Each generated review, expected label, prediction and score is included in the results package.

@@ -1,0 +1,26 @@
+[
+  {
+    "budget": 0.1,
+    "low": 0.84236,
+    "high": 0.8452000000000001,
+    "expected": 0.8437627376000001,
+    "trials": 10000,
+    "at_least_gate": 0
+  },
+  {
+    "budget": 0.25,
+    "low": 0.84824,
+    "high": 0.85236,
+    "expected": 0.8503061728,
+    "trials": 10000,
+    "at_least_gate": 0
+  },
+  {
+    "budget": 0.5,
+    "low": 0.8590800000000001,
+    "high": 0.86372,
+    "expected": 0.861370016,
+    "trials": 10000,
+    "at_least_gate": 0
+  }
+]

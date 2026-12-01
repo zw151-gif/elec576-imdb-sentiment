@@ -1,0 +1,112 @@
+{
+  "cpu": "INTEL(R) XEON(R) PLATINUM 8573C",
+  "threads": 4,
+  "single_n": 96,
+  "batch_n": 288,
+  "batch_size": 24,
+  "batch_repetitions": 3,
+  "results": {
+    "lstm": {
+      "p50_ms": 1.7735304995767365,
+      "p95_ms": 2.8695704997971916,
+      "throughput": 3317.281835851763,
+      "throughput_repetitions": [
+        3186.550772986294,
+        3391.954712134814,
+        3317.281835851763
+      ],
+      "checkpoint_mib": 11.883934020996094,
+      "warm_rss_mib": 345.41015625,
+      "probes": {
+        "Negation": {
+          "pair_n": 32,
+          "both_correct": 3,
+          "individual_correct": 35
+        },
+        "Mixed sentiment": {
+          "pair_n": 32,
+          "both_correct": 2,
+          "individual_correct": 25
+        },
+        "Opinion target": {
+          "pair_n": 32,
+          "both_correct": 4,
+          "individual_correct": 28
+        },
+        "Irony cues": {
+          "pair_n": 32,
+          "both_correct": 4,
+          "individual_correct": 36
+        }
+      }
+    },
+    "tiny": {
+      "p50_ms": 1.8267814998580434,
+      "p95_ms": 2.936320500111833,
+      "throughput": 1106.809384565092,
+      "throughput_repetitions": [
+        1120.550360178966,
+        1106.809384565092,
+        851.2937897998963
+      ],
+      "checkpoint_mib": 16.744586944580078,
+      "warm_rss_mib": 383.6796875,
+      "probes": {
+        "Negation": {
+          "pair_n": 32,
+          "both_correct": 3,
+          "individual_correct": 35
+        },
+        "Mixed sentiment": {
+          "pair_n": 32,
+          "both_correct": 0,
+          "individual_correct": 13
+        },
+        "Opinion target": {
+          "pair_n": 32,
+          "both_correct": 0,
+          "individual_correct": 17
+        },
+        "Irony cues": {
+          "pair_n": 32,
+          "both_correct": 16,
+          "individual_correct": 48
+        }
+      }
+    },
+    "base": {
+      "p50_ms": 70.01193199994304,
+      "p95_ms": 84.72839624982953,
+      "throughput": 18.977126565584367,
+      "throughput_repetitions": [
+        18.94613708044176,
+        19.13359444581671,
+        18.977126565584367
+      ],
+      "checkpoint_mib": 417.7098321914673,
+      "warm_rss_mib": 834.109375,
+      "probes": {
+        "Negation": {
+          "pair_n": 32,
+          "both_correct": 24,
+          "individual_correct": 56
+        },
+        "Mixed sentiment": {
+          "pair_n": 32,
+          "both_correct": 24,
+          "individual_correct": 56
+        },
+        "Opinion target": {
+          "pair_n": 32,
+          "both_correct": 24,
+          "individual_correct": 48
+        },
+        "Irony cues": {
+          "pair_n": 32,
+          "both_correct": 14,
+          "individual_correct": 46
+        }
+      }
+    }
+  }
+}
